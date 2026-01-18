@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MoodQuest Ultimate v4.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(180deg,#e3f2fd,#ffffff);}
+header{padding:15px;text-align:center;font-size:22px;background:#4a90e2;color:white;position:sticky;top:0;z-index:10001;}
+.screen{display:none;padding:15px;padding-bottom:170px;} /* extra bottom for log/nav */
+.active{display:block;}
+button{padding:10px 14px;border:none;border-radius:12px;background:#4a90e2;color:white;margin:5px;cursor:pointer;}
+button:active{transform:scale(.95);}
+.game-world{height:280px;border-radius:18px;background:linear-gradient(180deg,#c8e6c9,#ffffff);position:relative;overflow:hidden;margin-bottom:10px;padding-bottom:40px;}
+#character{position:absolute;bottom:10px;left:20px;font-size:48px;transition:0.3s;}
+.pet{position:absolute;bottom:65px;font-size:28px;}
+.item{position:absolute;bottom:20px;font-size:26px;}
+#xo-board{display:grid;grid-template-columns:repeat(3,60px);grid-gap:5px;justify-content:center;margin-top:15px;margin-bottom:20px;}
+.xo-cell{width:60px;height:60px;background:white;display:flex;align-items:center;justify-content:center;font-size:28px;border-radius:8px;cursor:pointer;}
+.xo-cell:hover{background:#e0f7fa;}
+#dice-result{font-size:24px;margin-top:10px;}
+#memory-board{display:grid;grid-template-columns:repeat(4,60px);grid-gap:10px;justify-content:center;margin-top:15px;margin-bottom:20px;}
+.card{width:60px;height:60px;background:#ffffff;display:flex;align-items:center;justify-content:center;font-size:24px;border-radius:8px;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,0.2);}
+.card.flipped{background:#ffeb3b;transition:0.3s;}
+.progress-box{background:#ddd;border-radius:20px;overflow:hidden;margin-bottom:10px;}
+.progress{height:18px;width:0%;background:#4a90e2;color:white;font-size:12px;text-align:center;transition:.5s;}
+.confetti{position:fixed;top:0;width:10px;height:10px;animation:fall 2s linear forwards;z-index:999;}
+@keyframes fall{to{transform:translateY(100vh);}}
+.quest{background:white;padding:10px;border-radius:12px;margin:8px 0;}
+.quest button{width:100%;text-align:left;padding:10px;font-size:16px;margin:3px 0;cursor:pointer;background:#4a90e2;color:white;border:none;border-radius:12px;}
+.quest button:hover{background:#357ABD;}
+#game{padding-bottom:160px;}
+#startGame{padding:12px 18px;font-size:18px;margin:50px auto;display:block;}
+#puzzle-board div{transition:0.3s;}
+.boss-bar{width:100%;background:#ddd;height:20px;border-radius:12px;overflow:hidden;margin:10px 0;}
+.boss-fill{height:100%;width:0%;background:red;text-align:center;color:white;font-weight:bold;line-height:20px;}
+#notification{position:fixed;top:10%;left:50%;transform:translateX(-50%);background:#4a90e2;color:white;padding:12px 20px;border-radius:12px;font-size:18px;display:none;z-index:9999;}
+#log {
+  position: fixed;
+  bottom: 50px;       /* slightly above bottom nav */
+  left: 10px;         /* small margin from left */
+  width: calc(100% - 20px); /* leave margin on both sides */
+  max-height: 80px;   /* smaller height so it doesn't cover Mood Tracker */
+  background: rgba(255,255,255,0.95);
+  border-top: 2px solid #4a90e2;
+  padding: 8px;
+  overflow-y: auto;   /* scrollable */
+  font-size: 12px;    /* smaller font */
+  z-index: 9999;
+  box-shadow: 0 -2px 6px rgba(0,0,0,0.2);
+  border-radius: 7px;
+}
+.bottom-nav{position:fixed;bottom:0;width:100%;display:flex;justify-content:space-around;background:white;z-index:10000;padding:5px 0;border-top:1px solid #ccc;}
+.puzzle-tile{width:80px;height:80px;background:#90caf9;display:flex;align-items:center;justify-content:center;font-size:28px;border-radius:8px;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,0.2);}
+#mood-selector button{margin:3px;}
+</style>
+</head>
+<body>
+
+<header>MoodQuest Ultimate 🌍</header>
+
+<button id="startGame">Click to Enable & Start</button>
+
+<div id="home" class="screen">
+<h3>Choose Avatar</h3>
+<button onclick="setAvatar('🧙‍♂️')">🧙‍♂️</button>
+<button onclick="setAvatar('🧝‍♀️')">🧝‍♀️</button>
+<button onclick="setAvatar('🤖')">🤖</button>
+<p>Level: <b id="level">1</b></p>
+<div class="progress-box"><div id="xpBar" class="progress">0 XP</div></div>
+<h3>🔥 Weekly Streak</h3>
+<div id="calendar"></div>
+<h3>Current Area: <span id="areaName">Enchanted Forest</span></h3>
+</div>
+
+<div id="quest" class="screen">
+<h2>Daily Quests</h2>
+<div class="quest"><button onclick="completeQuest(10)">💧 Drink Water</button></div>
+<div class="quest"><button onclick="completeQuest(15)">👣 Walk</button></div>
+<div class="quest"><button onclick="completeQuest(20)">🧘 Meditate</button></div>
+<h3>Add Your Quest</h3>
+<input id="newQuest" placeholder="Your quest">
+<button onclick="addQuest()">➕</button>
+<div id="customQuests"></div>
+</div>
+
+<div id="game" class="screen">
+<h2>Game World</h2>
+<div class="game-world">
+<div id="character">🧙‍♂️</div>
+<div id="pets"></div>
+<div id="items"></div>
+</div>
+
+<h3>Boss Battle</h3>
+<p id="boss-status">No boss yet. Reach level 3 for first boss!</p>
+<div class="boss-bar"><div id="boss-fill" class="boss-fill">0%</div></div>
+<button onclick="startBoss()">Start Boss</button>
+<button onclick="attackBoss()">Attack Boss</button>
+
+<h3>Mini-Game: XO (Never-ending)</h3>
+<button onclick="resetXO()">🔄 Reset XO</button>
+<div id="xo-board"></div>
+
+<h3>Mini-Game: Dice Roll</h3>
+<button onclick="playDice()">Roll Dice 🎲</button>
+<button onclick="resetDice()">Reset Dice</button>
+<div id="dice-result"></div>
+
+<h3>Mini-Game: Memory Game</h3>
+<button onclick="resetMemory()">🔄 Reset Memory</button>
+<div id="memory-board"></div>
+
+<h3>Mini-Game: Never-Ending Puzzle</h3>
+<button onclick="resetPuzzle()">🔄 Reset Puzzle</button>
+<div id="puzzle-board" style="display:grid;grid-template-columns:repeat(3,80px);grid-gap:5px;justify-content:center;margin-top:15px;margin-bottom:20px;"></div>
+
+<h3>Mood Tracker</h3>
+<div id="mood-selector">
+<button onclick="setMood('😊')">😊 Happy</button>
+<button onclick="setMood('😐')">😐 Neutral</button>
+<button onclick="setMood('😔')">😔 Sad</button>
+</div>
+</div>
+
+<div id="inventory" class="screen">
+<h2>🎒 Inventory & Boss History</h2>
+<div id="inventory-items"></div>
+<div id="boss-history"></div>
+<h3>Achievements</h3>
+<div id="achievements"></div>
+</div>
+
+<div id="log"></div>
+<div>
+    
+</div>
+
+<div class="bottom-nav">
+<button onclick="show('home')">🏠</button>
+<button onclick="show('quest')">🎯</button>
+<button onclick="show('game')">🎮</button>
+<button onclick="show('inventory')">🎒</button>
+</div>
+
+<div id="notification"></div>
+
+<script>
+// ===== GLOBAL =====
+let XP=0,level=1,streak=0,avatar="🧙‍♂️",petI=0,itemI=0,bossHP=0,bossActive=false;
+let pets=["🐱","🦊","🦉","🐉"],items=["💎","🗡️","🛡️","🔮"];
+let xoBoard=["","","","","","","","",""],memoryCards=[],flipped=[],matched=[];
+let puzzleTiles=[],puzzleBoard=document.getElementById("puzzle-board");
+const symbols=["🍎","🍌","🍇","🍓","🍒","🥝","🍍","🍉"];
+let inventoryDiv=document.getElementById("inventory-items"),petsDiv=document.getElementById("pets"),itemsDiv=document.getElementById("items");
+let bossHistoryDiv=document.getElementById("boss-history"),achievementsDiv=document.getElementById("achievements"),logDiv=document.getElementById("log");
+let mood="😊";
+
+// ===== UI =====
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+function notify(msg){const n=document.getElementById("notification");n.innerText=msg;n.style.display="block";setTimeout(()=>{n.style.display="none";},1500);log(msg);}
+function log(msg){logDiv.innerHTML=`• ${msg}<br>`+logDiv.innerHTML;}
+
+// ===== AVATAR & MOOD =====
+function setAvatar(a){avatar=a;document.getElementById("character").innerText=avatar;saveGame();}
+function setMood(m){mood=m;notify("Mood set to "+m);saveGame();}
+
+// ===== XP / LEVEL / AREA =====
+function addXP(val){
+  XP+=val;
+  let prevLevel=level;
+  level=Math.floor(XP/50)+1;
+  document.getElementById("level").innerText=level;
+  if(level>prevLevel){document.getElementById("character").style.transform="scale(1.1)";setTimeout(()=>document.getElementById("character").style.transform="scale(1)",300);}
+  updateProgress();updateArea();checkAchievements();saveGame();
+}
+function updateProgress(){document.getElementById("xpBar").style.width=(XP%50)/50*100+"%";document.getElementById("xpBar").innerText=XP+" XP";}
+function updateArea(){let areas=["Enchanted Forest","Mystic Mountains","Ancient Castle","Sky Realm","Dragon Valley"];document.getElementById("areaName").innerText=areas[Math.min(level-1,areas.length-1)];}
+
+// ===== QUESTS =====
+function completeQuest(val){streak++; addXP(val);notify("Quest Completed!");confetti();saveGame();}
+function addQuest(){let q=document.getElementById("newQuest").value;if(!q)return;let d=document.createElement("div");d.className="quest";d.innerHTML=`${q} <button onclick="completeQuest(15)">✔</button>`;document.getElementById("customQuests").appendChild(d);document.getElementById("newQuest").value="";saveGame();}
+
+// ===== CONFETTI =====
+function confetti(){for(let i=0;i<20;i++){let c=document.createElement("div");c.className="confetti";c.style.left=Math.random()*100+"vw";c.style.background=["#ff0","#f00","#0f0","#0ff","#f0f"][i%5];document.body.appendChild(c);setTimeout(()=>c.remove(),2000);}}
+
+// ===== XO GAME =====
+const xoBoardDiv=document.getElementById("xo-board");
+function renderXO(){xoBoardDiv.innerHTML="";xoBoard.forEach((cell,i)=>{let c=document.createElement("div");c.className="xo-cell";c.innerText=cell;c.onclick=()=>xoMove(i);xoBoardDiv.appendChild(c);});}
+function xoMove(i){if(xoBoard[i]!="")return;xoBoard[i]="X";renderXO();if(checkXO()){winXO("You");return;} computerXO();}
+function computerXO(){let empty=xoBoard.map((v,i)=>v==""?i:-1).filter(v=>v!=-1);if(!empty.length)return;let move=empty[Math.floor(Math.random()*empty.length)];xoBoard[move]="O";renderXO();if(checkXO())winXO("Computer");}
+function checkXO(){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(let l of lines){if(xoBoard[l[0]]&&xoBoard[l[0]]===xoBoard[l[1]]&&xoBoard[l[1]]===xoBoard[l[2]])return xoBoard[l[0]];} return null;}
+function winXO(w){notify(w+" wins XO!");addXP(w=="You"?20:0);confetti();resetXO();}
+function resetXO(){xoBoard=["","","","","","","","",""];renderXO();}
+
+// ===== DICE =====
+const diceResultDiv=document.getElementById("dice-result");
+function playDice(){let p=Math.floor(Math.random()*6)+1,c=Math.floor(Math.random()*6)+1,msg=`🎲 You: ${p} | 💻 Computer: ${c}`;if(p>c){msg+=" → You win!";addXP(15);confetti();}else if(p<c){msg+=" → Computer wins!";}diceResultDiv.innerText=msg;}
+function resetDice(){diceResultDiv.innerText="";}
+
+// ===== MEMORY =====
+const memoryDiv=document.getElementById("memory-board");
+function setupMemory(){memoryCards=[...symbols,...symbols].sort(()=>0.5-Math.random());flipped=[];matched=[];renderMemory();}
+function renderMemory(){memoryDiv.innerHTML="";memoryCards.forEach((s,i)=>{let c=document.createElement("div");c.className="card";if(flipped.includes(i)||matched.includes(i))c.classList.add("flipped");c.innerText=(flipped.includes(i)||matched.includes(i))?s:"";c.onclick=()=>flipMemory(i);memoryDiv.appendChild(c);});}
+function flipMemory(i){if(flipped.includes(i)||matched.includes(i)) return;flipped.push(i);renderMemory();if(flipped.length==2)setTimeout(checkMemory,500);}
+function checkMemory(){let[a,b]=flipped;if(memoryCards[a]==memoryCards[b]){matched.push(a,b);addXP(10);confetti();notify("Memory Match!");}flipped=[];renderMemory();}
+function resetMemory(){setupMemory();}
+
+// ===== PUZZLE =====
+function setupPuzzle(){puzzleTiles=[...Array(9).keys()].sort(()=>0.5-Math.random());renderPuzzle();}
+function renderPuzzle(){puzzleBoard.innerHTML="";puzzleTiles.forEach((n,i)=>{let t=document.createElement("div");t.className="puzzle-tile";t.innerText=n+1;t.onclick=()=>movePuzzle(i);puzzleBoard.appendChild(t);});}
+function movePuzzle(i){if(i>0){[puzzleTiles[i],puzzleTiles[i-1]]=[puzzleTiles[i-1],puzzleTiles[i]];renderPuzzle();addXP(2);}}
+function resetPuzzle(){setupPuzzle();}
+
+// ===== BOSS =====
+function startBoss(){if(level<3){notify("Reach level 3 first!");return;}bossHP=100;bossActive=true;updateBoss();notify("Boss Appeared!");saveGame();}
+function attackBoss(){if(!bossActive){notify("No boss active");return;}let dmg=Math.floor(Math.random()*30)+5;bossHP=Math.max(0,bossHP-dmg);updateBoss();if(bossHP<=0){bossActive=false;confetti();addXP(50);notify("Boss Defeated!");bossHistoryDiv.innerHTML+="🏆 Boss at level "+level+" defeated<br>";saveGame();}}
+function updateBoss(){document.getElementById("boss-fill").style.width=bossHP+"%";document.getElementById("boss-fill").innerText=bossHP+"%";}
+
+// ===== ACHIEVEMENTS =====
+
+
+// ===== ACHIEVEMENTS =====
+function checkAchievements(){achievementsDiv.innerHTML="";if(XP>=50)achievementsDiv.innerHTML+="🏅 Level 1 reached<br>";if(streak>=3)achievementsDiv.innerHTML+="🔥 3-Day Streak<br>";if(petI>=2)achievementsDiv.innerHTML+="🐱 Two pets unlocked<br>";}
+
+// ========== GAME DATABASE ==========
+const SAVE_KEY = "MOODQUEST_SAVE_V4";
+
+// ========== SAVE GAME ==========
+function saveGame() {
+    const saveData = {
+        XP,
+        level,
+        streak,
+        avatar,
+        mood,
+        petI,
+        itemI,
+        bossHP,
+        bossActive,
+        petsUnlocked: pets.slice(0, petI),
+        itemsUnlocked: items.slice(0, itemI),
+        bossHistory: bossHistoryDiv.innerHTML,
+        customQuests: [...document.querySelectorAll("#customQuests .quest")]
+                        .map(q => q.innerText.replace("✔","").trim()),
+        timestamp: Date.now()
+    };
+
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+}
+
+// ========== LOAD GAME ==========
+function loadGame() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+        log("New Game Started");
+        return;
+    }
+
+    const data = JSON.parse(raw);
+
+    XP = data.XP || 0;
+   level = data.level || 1;
+   streak = data.streak || 0;
+   avatar = data.avatar || "🧙‍♂️";
+   mood = data.mood || "😊";
+   petI = data.petI || 0;
+   itemI = data.itemI || 0;
+    bossHP = data.bossHP || 0;
+   bossActive = data.bossActive || false;
+
+   // ===== REBUILD UI FROM DATA =====
+   document.getElementById("level").innerText = level;
+    document.getElementById("character").innerText = avatar;
+
+   updateProgress();
+   updateArea();
+   checkAchievements();
+   updateBoss();
+
+   // restore inventory
+    inventoryDiv.innerHTML = (data.itemsUnlocked || []).join(" ");
+
+   // restore boss state text
+  if (bossActive) {
+    document.getElementById("boss-status").innerText = "Boss is waiting!";
+}
+
+
+    // Restore avatar
+    document.getElementById("character").innerText = avatar;
+
+    // Restore pets
+    petsDiv.innerHTML = "";
+    (data.petsUnlocked || []).forEach(p => {
+        let d = document.createElement("div");
+        d.className = "pet";
+        d.innerText = p;
+        d.style.left = (40 + Math.random() * 120) + "px";
+        petsDiv.appendChild(d);
+    });
+
+    // Restore items
+    itemsDiv.innerHTML = "";
+    (data.itemsUnlocked || []).forEach(it => {
+        let s = document.createElement("span");
+        s.innerText = it;
+        itemsDiv.appendChild(s);
+    });
+
+    // Restore quests
+    document.getElementById("customQuests").innerHTML = "";
+    (data.customQuests || []).forEach(q => {
+        let d = document.createElement("div");
+        d.className = "quest";
+        d.innerHTML = `${q} <button onclick="completeQuest(15)">✔</button>`;
+        document.getElementById("customQuests").appendChild(d);
+    });
+
+    // Restore boss history
+    bossHistoryDiv.innerHTML = data.bossHistory || "";
+
+    updateProgress();
+    updateArea();
+    checkAchievements();
+    updateBoss();
+    
+
+    avatar = data.avatar || "🧙‍♂️";
+    mood = data.mood || "😊";
+
+    log("Game Loaded Successfully");
+}
+
+
+
+
+// ===== INIT GAME =====
+document.getElementById("startGame").onclick=function(){
+    show("home");
+    loadGame();
+
+    // 🔁 REBUILD UI FROM SAVED DATA
+    updateProgress();
+    updateArea();
+    checkAchievements();
+    updateBoss();
+
+    // restore avatar
+    document.getElementById("character").innerText = avatar;
+
+    notify("Game Loaded! 🎮");
+};
+
+// ===== INIT MINI-GAMES =====
+function initGames(){
+    renderXO();
+    setupMemory();
+    setupPuzzle();
+}
+
+// ===== AUTO SAVE EVERY 5 SECONDS =====
+setInterval(saveGame, 3000);
+window.addEventListener("beforeunload", saveGame);
+document.addEventListener("visibilitychange", saveGame);
+
+</script>
+</body>
+</html>
